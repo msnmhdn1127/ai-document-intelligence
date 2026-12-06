@@ -8,6 +8,7 @@ _tmp = tempfile.mkdtemp(prefix="docintel-test-")
 os.environ["DOCINTEL_DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["DOCINTEL_LOCAL_STORAGE_DIR"] = f"{_tmp}/storage"
 os.environ["DOCINTEL_STORAGE_BACKEND"] = "local"
+os.environ["DOCINTEL_AUTO_EXTRACT"] = "false"
 
 import pymupdf  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

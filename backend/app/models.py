@@ -57,8 +57,14 @@ class Document(Base):
         DateTime(timezone=True), default=_now, onupdate=_now
     )
 
+    classification_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    current_extraction_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+
     pages: Mapped[list["Page"]] = relationship(
         back_populates="document", cascade="all, delete-orphan", order_by="Page.number"
+    )
+    extractions: Mapped[list["Extraction"]] = relationship(
+        cascade="all, delete-orphan", order_by="Extraction.created_at"
     )
 
     @property
@@ -82,3 +88,80 @@ class Page(Base):
     tables: Mapped[list | None] = mapped_column(JSON, nullable=True)
 
     document: Mapped[Document] = relationship(back_populates="pages")
+
+
+class Extraction(Base):
+    """One extraction run over a document (a document can have several, e.g. per strategy)."""
+
+    __tablename__ = "extractions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), index=True
+    )
+    strategy: Mapped[str] = mapped_column(String(16))  # ocr | multimodal | hybrid
+    model: Mapped[str] = mapped_column(String(64))
+    doc_type: Mapped[str] = mapped_column(String(32))
+    classification: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    document_errors: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    field_count: Mapped[int] = mapped_column(Integer, default=0)
+    review_count: Mapped[int] = mapped_column(Integer, default=0)
+    hallucination_count: Mapped[int] = mapped_column(Integer, default=0)
+    mean_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    fields: Mapped[list["ExtractedField"]] = relationship(
+        back_populates="extraction", cascade="all, delete-orphan", order_by="ExtractedField.id"
+    )
+
+
+class ReviewStatus(enum.StrEnum):
+    pending = "pending"  # routed to a human, not yet reviewed
+    auto_accepted = "auto_accepted"  # confident enough to skip review
+    accepted = "accepted"
+    corrected = "corrected"
+    rejected = "rejected"
+
+
+class ExtractedField(Base):
+    __tablename__ = "extracted_fields"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    extraction_id: Mapped[str] = mapped_column(
+        ForeignKey("extractions.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(256))
+    group: Mapped[str] = mapped_column(String(32), default="field")
+    value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_quotes: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    model_confidence: Mapped[float] = mapped_column(Float, default=0.0)
+    grounding: Mapped[str] = mapped_column(String(16))
+    grounding_score: Mapped[float] = mapped_column(Float, default=0.0)
+    validation_errors: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    confidence: Mapped[float] = mapped_column(Float, default=0.0)
+    is_hallucination: Mapped[bool] = mapped_column(default=False)
+    needs_review: Mapped[bool] = mapped_column(default=False, index=True)
+    review_status: Mapped[ReviewStatus] = mapped_column(
+        Enum(ReviewStatus, native_enum=False), default=ReviewStatus.pending, index=True
+    )
+    corrected_value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    extraction: Mapped[Extraction] = relationship(back_populates="fields")
+
+    @property
+    def final_value(self) -> str | None:
+        if self.review_status == ReviewStatus.corrected:
+            return self.corrected_value
+        if self.review_status == ReviewStatus.rejected:
+            return None
+        return self.value
