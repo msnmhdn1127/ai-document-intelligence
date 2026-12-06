@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import documents
+from app.api import documents, extractions
 from app.config import get_settings
 from app.db import init_db
 
@@ -27,6 +27,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(documents.router)
+    app.include_router(extractions.router)
 
     @app.get("/health", tags=["ops"])
     def health():
