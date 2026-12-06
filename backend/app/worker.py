@@ -51,3 +51,23 @@ def extract_only(document_id: str, strategy: str | None = None, doc_type: str | 
             strategy=Strategy(strategy) if strategy else None,
             doc_type=DocType(doc_type) if doc_type else None,
         )
+
+
+def process_batch(batch_id: str, document_ids: list[str], strategy: str | None = None) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from datetime import UTC, datetime
+
+    from app.models import Batch
+
+    workers = max(1, get_settings().batch_concurrency)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for future in [pool.submit(process_document, d, strategy) for d in document_ids]:
+            try:
+                future.result()
+            except Exception:  # one bad document must not stop the batch
+                log.exception("batch %s: document failed", batch_id)
+    with SessionLocal() as session:
+        batch = session.get(Batch, batch_id)
+        if batch:
+            batch.finished_at = datetime.now(UTC)
+            session.commit()
