@@ -27,7 +27,8 @@ def _get_or_404(session: Session, document_id: str, with_pages: bool = False) ->
     return doc
 
 
-async def store_upload(session: Session, file: UploadFile, batch_id: str | None = None) -> Document:
+async def read_upload(file: UploadFile) -> tuple[bytes, str]:
+    """Read and validate an upload; returns (bytes, sniffed content type)."""
     settings = get_settings()
     data = await file.read()
     if not data:
@@ -40,9 +41,14 @@ async def store_upload(session: Session, file: UploadFile, batch_id: str | None 
         raise HTTPException(415, f"{file.filename}: {exc}") from exc
     if content_type not in SUPPORTED_TYPES:
         raise HTTPException(415, f"{file.filename}: unsupported type {content_type}")
+    return data, content_type
 
+
+def save_document(
+    session: Session, filename: str, data: bytes, content_type: str, batch_id: str | None = None
+) -> Document:
     doc = Document(
-        filename=file.filename or "upload",
+        filename=filename or "upload",
         content_type=content_type,
         size_bytes=len(data),
         sha256=hashlib.sha256(data).hexdigest(),
@@ -53,6 +59,12 @@ async def store_upload(session: Session, file: UploadFile, batch_id: str | None 
     session.flush()
     ext = content_type.split("/")[-1].replace("jpeg", "jpg")
     doc.storage_key = get_storage().put(f"{doc.id}/original.{ext}", data, content_type)
+    return doc
+
+
+async def store_upload(session: Session, file: UploadFile) -> Document:
+    data, content_type = await read_upload(file)
+    doc = save_document(session, file.filename or "upload", data, content_type)
     session.commit()
     return doc
 
