@@ -1,0 +1,21 @@
+<header class="topbar">
+  <a class="brand" routerLink="/">Document Intelligence</a>
+  <nav>
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+      >Overview</a
+    >
+    <a routerLink="/documents" routerLinkActive="active">Documents</a>
+    <a routerLink="/review" routerLinkActive="active">Review</a>
+    <a routerLink="/batches" routerLinkActive="active">Batches</a>
+  </nav>
+  <label class="reviewer"
+    >Reviewer
+    <input
+      [value]="reviewer.name()"
+      (input)="reviewer.name.set($any($event.target).value)"
+      placeholder="your name"
+  /></label>
+</header>
+<main>
+  <router-outlet />
+</main>
