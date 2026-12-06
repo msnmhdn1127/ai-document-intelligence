@@ -42,3 +42,7 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 ignore = ["B008"]  # FastAPI's Depends()/Query() in defaults is idiomatic
+
+[tool.ruff.lint.per-file-ignores]
+"eval/baseline.py" = ["E501"]  # regex tables read better unwrapped
+"tests/*" = ["E501"]

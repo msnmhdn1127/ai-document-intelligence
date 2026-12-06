@@ -10,4 +10,5 @@ validated, structured business data using OCR and multimodal large language mode
 - Angular dashboard
 - CUAD benchmark comparing OCR-based vs multimodal LLM extraction
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for architecture and milestones.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for architecture and milestones and
+[docs/EVALUATION.md](docs/EVALUATION.md) for the CUAD benchmark.
