@@ -58,8 +58,9 @@ extraction do it.
    strategies, schema validation, grounding-based hallucination detection, confidence
    scoring, token/cost/latency accounting.
 3. **Human-in-the-loop, batch, exports** — review queue, accept/correct/reject per field
-   with audit trail, batch upload and background processing (Message Batches API option
-   for 50% cost), JSON / CSV / Excel exports.
+   with audit trail, batch upload and concurrent background processing, JSON / CSV / Excel
+   exports, dashboard stats. (Follow-up: a Message Batches API mode for 50% lower cost on
+   non-urgent batches.)
 4. **Angular dashboard** — upload, processing queue, document view with fields and
    confidence, review screen, batch status, metrics.
 5. **CUAD evaluation harness** — loader for CUAD v1 (41 clause categories), runner that
