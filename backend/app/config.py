@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     default_strategy: Literal["ocr", "multimodal", "hybrid"] = "hybrid"
     auto_extract: bool = True
     review_threshold: float = 0.75
+    batch_concurrency: int = 4
+    max_batch_files: int = 200
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:4200"])
 
