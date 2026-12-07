@@ -4,6 +4,8 @@ from types import SimpleNamespace
 
 from app.extraction.schemas import (
     Classification,
+    ClauseFinding,
+    ContractExtraction,
     DocType,
     ExtractedTable,
     FieldValue,
@@ -51,6 +53,32 @@ def canned_invoice() -> InvoiceExtraction:
     )
 
 
+def canned_contract() -> ContractExtraction:
+    none = fv(None)
+    return ContractExtraction(
+        title=fv("Distribution Agreement", "DISTRIBUTION AGREEMENT"),
+        contract_type=none,
+        clauses=[
+            ClauseFinding(
+                category="Governing Law",
+                answer="New York",
+                pages=[1],
+                confidence=0.95,
+                excerpts=["This Agreement shall be governed by the laws of the State of New York."],
+            ),
+            # Not in the contract: a hallucinated clause.
+            ClauseFinding(
+                category="Audit Rights",
+                answer="Yes",
+                pages=[1],
+                confidence=0.6,
+                excerpts=["Supplier may audit Distributor's books once per year."],
+            ),
+        ],
+        tables=[],
+    )
+
+
 class FakeMessages:
     def __init__(self):
         self.calls: list[dict] = []
@@ -58,6 +86,17 @@ class FakeMessages:
     def parse(self, **kwargs):
         self.calls.append(kwargs)
         schema = kwargs["output_format"]
+        if schema is ContractExtraction:
+            parsed = canned_contract()
+            usage = SimpleNamespace(
+                input_tokens=5000,
+                output_tokens=1500,
+                cache_read_input_tokens=0,
+                cache_creation_input_tokens=0,
+            )
+            return SimpleNamespace(
+                parsed_output=parsed, usage=usage, stop_reason="end_turn", model=kwargs["model"]
+            )
         if schema is Classification:
             parsed = Classification(
                 doc_type=DocType.invoice,
