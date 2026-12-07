@@ -26,6 +26,11 @@ class Settings(BaseSettings):
 
     anthropic_model: str = "claude-opus-5-5"
     anthropic_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
+    anthropic_timeout_s: float = 900.0
+    # Extraction context: "ocr" (text only), "multimodal" (page images), "hybrid" (both).
+    default_strategy: Literal["ocr", "multimodal", "hybrid"] = "hybrid"
+    auto_extract: bool = True
+    review_threshold: float = 0.75
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:4200"])
 

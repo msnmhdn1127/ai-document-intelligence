@@ -1,4 +1,5 @@
 import hashlib
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import Response
@@ -61,11 +62,12 @@ async def upload_document(
     file: UploadFile,
     background: BackgroundTasks,
     process: bool = Query(True, description="Start processing immediately"),
+    strategy: Literal["ocr", "multimodal", "hybrid"] | None = None,
     session: Session = Depends(get_session),
 ):
     doc = await store_upload(session, file)
     if process:
-        background.add_task(process_document, doc.id)
+        background.add_task(process_document, doc.id, strategy)
     return doc
 
 
