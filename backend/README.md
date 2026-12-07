@@ -54,3 +54,22 @@ classify (Claude, effort=low, first 3 pages)  →  extract (Claude, Pydantic sch
 | POST | `/api/documents/{id}/extract?strategy=&doc_type=` | run (or re-run) extraction |
 | GET | `/api/documents/{id}/extractions` | extraction runs for a document |
 | GET | `/api/extractions/{id}` | result, fields, grounding, confidence, cost, latency |
+
+## Review, batches, exports (phase 3)
+
+| Method | Path | |
+|---|---|---|
+| GET | `/api/reviews/queue?doc_type=&hallucinations_only=` | pending fields, lowest confidence first |
+| POST | `/api/fields/{id}/review` | `{action: accept\|correct\|reject, reviewer, corrected_value?, comment?}` |
+| POST | `/api/documents/{id}/review/accept-all` | accept every pending field |
+| GET | `/api/documents/{id}/review/history` | audit trail |
+| POST | `/api/batches` | multipart `files[]`, `name?`, `strategy?`; processed concurrently |
+| GET | `/api/batches`, `/api/batches/{id}` | progress, status counts, cost |
+| GET | `/api/exports?format=json\|csv\|xlsx&batch_id=&doc_type=&document_ids=` | bulk export |
+| GET | `/api/documents/{id}/export?format=` | single document |
+| GET | `/api/stats` | dashboard aggregates (cost, latency, confidence, hallucination rate) |
+
+A document whose extraction has pending fields is `needs_review`; it becomes `completed`
+when the last pending field is reviewed. Exports use the final value (correction, or
+nothing if rejected). The Excel export has Summary, Fields (pending rows highlighted),
+Line Items and Clauses sheets.

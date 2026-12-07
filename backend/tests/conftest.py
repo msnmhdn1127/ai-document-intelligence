@@ -9,6 +9,7 @@ os.environ["DOCINTEL_DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["DOCINTEL_LOCAL_STORAGE_DIR"] = f"{_tmp}/storage"
 os.environ["DOCINTEL_STORAGE_BACKEND"] = "local"
 os.environ["DOCINTEL_AUTO_EXTRACT"] = "false"
+os.environ["DOCINTEL_BATCH_CONCURRENCY"] = "1"
 
 import pymupdf  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -82,3 +83,14 @@ def png_image() -> bytes:
     buf = io.BytesIO()
     text_image(INVOICE_TEXT).save(buf, format="PNG")
     return buf.getvalue()
+
+
+@pytest.fixture
+def fake_llm():
+    from app.extraction import llm
+    from tests.fakes import FakeMessages
+
+    f = FakeMessages()
+    llm.set_messages_client(f)
+    yield f
+    llm.set_messages_client(None)
