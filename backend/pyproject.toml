@@ -15,6 +15,7 @@ dependencies = [
   "pillow>=10.4",
   "pytesseract>=0.3.13",
   "azure-storage-blob>=12.22",
+  "azure-identity>=1.17",
   "anthropic>=2.17",
   "rapidfuzz>=3.9",
   "openpyxl>=3.1",

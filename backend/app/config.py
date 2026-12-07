@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     storage_backend: Literal["local", "azure"] = "local"
     local_storage_dir: str = "./storage"
     azure_storage_connection_string: str | None = None
+    # Alternative to a connection string: account URL + managed identity (Azure deployments).
+    azure_storage_account_url: str | None = None
     azure_storage_container: str = "documents"
 
     ocr_engine: Literal["tesseract", "paddle"] = "tesseract"

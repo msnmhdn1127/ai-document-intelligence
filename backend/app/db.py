@@ -31,7 +31,15 @@ def configure(url: str) -> None:
 def init_db() -> None:
     from app import models  # noqa: F401  (register tables)
 
-    Base.metadata.create_all(engine)
+    if engine.dialect.name == "postgresql":
+        # Several API workers start at once; serialise schema creation with an advisory lock.
+        from sqlalchemy import text
+
+        with engine.begin() as conn:
+            conn.execute(text("SELECT pg_advisory_xact_lock(724001)"))
+            Base.metadata.create_all(conn)
+    else:
+        Base.metadata.create_all(engine)
 
 
 def get_session() -> Iterator[Session]:
