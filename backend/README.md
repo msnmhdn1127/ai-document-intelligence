@@ -72,4 +72,6 @@ classify (Claude, effort=low, first 3 pages)  →  extract (Claude, Pydantic sch
 A document whose extraction has pending fields is `needs_review`; it becomes `completed`
 when the last pending field is reviewed. Exports use the final value (correction, or
 nothing if rejected). The Excel export has Summary, Fields (pending rows highlighted),
-Line Items and Clauses sheets.
+Line Items and Clauses sheets. In Excel, amounts, quantities and dates are written as real
+numbers and dates (`#,##0.00` for money, `yyyy-mm-dd` for dates) so they sum and sort;
+a value that does not parse cleanly is kept as text. JSON and CSV keep values as extracted.

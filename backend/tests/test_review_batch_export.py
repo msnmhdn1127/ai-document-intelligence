@@ -1,8 +1,13 @@
 import csv
+import datetime as dt
 import io
 import json
+from decimal import Decimal
 
+import pytest
 from openpyxl import load_workbook
+
+from app.exports import excel_date, excel_number
 
 
 def _extracted_doc(client, pdf) -> tuple[str, dict]:
@@ -83,6 +88,77 @@ def test_exports(client, native_pdf, fake_llm):
     header = [c.value for c in wb["Summary"][1]]
     assert "invoice_number" in header
     assert wb["Summary"].cell(2, header.index("invoice_number") + 1).value == "INV-2024-0042"
+
+    # Amounts and dates are real Excel values with number formats, not text.
+    total = wb["Summary"].cell(2, header.index("total_amount") + 1)
+    assert total.value == 1250 and total.data_type == "n"
+    assert total.number_format == "#,##0.00"
+    inv_date = wb["Summary"].cell(2, header.index("invoice_date") + 1)
+    assert inv_date.is_date and inv_date.value.date() == dt.date(2024, 3, 15)
+    assert inv_date.number_format == "yyyy-mm-dd"
+    assert wb["Summary"].cell(2, header.index("due_date") + 1).value is None
+    conf = wb["Summary"].cell(2, header.index("mean_confidence") + 1)
+    assert isinstance(conf.value, float) and conf.number_format == "0.00"
+
+    li_ws = wb["Line Items"]
+    li_header = [c.value for c in li_ws[1]]
+    qty, price, amount = (
+        li_ws.cell(2, li_header.index(name) + 1) for name in ("quantity", "unit_price", "amount")
+    )
+    assert qty.value == 1 and qty.number_format == "#,##0.##"
+    assert price.value == 1250 and price.number_format == "#,##0.00"
+    assert amount.value == 1250 and amount.data_type == "n"
+
+    f_ws = wb["Fields"]
+    f_header = [c.value for c in f_ws[1]]
+    by_field = {row[f_header.index("field")].value: row for row in f_ws.iter_rows(min_row=2)}
+    value_col = f_header.index("value")
+    assert by_field["total_amount"][value_col].value == 1250
+    assert by_field["invoice_date"][value_col].is_date
+    assert by_field["invoice_number"][value_col].value == "INV-2024-0042"  # text stays text
+
+    # JSON and CSV keep the extracted strings unchanged.
+    assert ext["fields"]["total_amount"]["value"] == "1250.00"
+    assert ext["fields"]["invoice_date"]["value"] == "2024-03-15"
+    csv_total = next(row for row in rows if row["field"] == "total_amount")
+    assert csv_total["value"] == "1250.00"
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("2700.00", Decimal("2700.00")),
+        ("1,250.50", Decimal("1250.50")),
+        ("$ 99", Decimal("99")),
+        ("USD 12.5", Decimal("12.5")),
+        ("€1,000", Decimal("1000")),
+        ("(40.00)", Decimal("-40.00")),
+        ("-3", Decimal("-3")),
+        ("1.250,00", None),  # ambiguous European format stays text
+        ("12,34", None),
+        ("N/A", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_excel_number(text, expected):
+    assert excel_number(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("2024-03-15", dt.date(2024, 3, 15)),
+        ("March 15, 2024", dt.date(2024, 3, 15)),
+        ("15 Mar 2024", dt.date(2024, 3, 15)),
+        ("2024", None),
+        ("not a date", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_excel_date(text, expected):
+    assert excel_date(text) == expected
 
 
 def test_batch_processing_and_stats(client, native_pdf, scanned_pdf, fake_llm, monkeypatch):
