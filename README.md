@@ -101,6 +101,23 @@ OCR text, multimodal, hybrid). It reports precision, recall, F1, field-level acc
 category, latency, cost per document and hallucination rate. Method, metrics and how to run
 it: [docs/EVALUATION.md](docs/EVALUATION.md).
 
+25 CUAD contracts, `claude-opus-5-5`, seed 7, at most 15 pages per contract.
+
+| Strategy | Precision | Recall | F1 | Category accuracy | Hallucination rate | Latency mean | Cost / doc |
+|---|---|---|---|---|---|---|---|
+| rules (baseline) | 56.9% | 42.0% | 48.4% | 89.0% | 0.0% | 6.9s | $0.00 |
+| ocr | 75.0% | 78.9% | 76.9% | 94.2% | 0.5% | 28.3s | $0.10 |
+| multimodal | 75.6% | 79.7% | 77.6% | 94.1% | 0.2% | 24.4s | $0.13 |
+| hybrid | 76.0% | 81.3% | **78.5%** | 94.2% | 0.2% | 26.9s | $0.15 |
+
+All three Claude strategies beat the keyword baseline by about 29 F1 points, mostly through
+recall (42% to 79–81%), and at most 0.5% of predicted excerpts were missing from the
+contract text. Hybrid scores best at 78.5% F1 but costs about 50% more per contract than OCR
+text, which comes within 1.6 points. Clear clauses such as parties, governing law and
+document name score above 95%, while restrictive covenants (non-compete, minimum commitment,
+volume restriction) and liability caps stay between 22% and 71%.
+Full report with F1 for each of the 41 categories: [docs/results/cuad-25.md](docs/results/cuad-25.md).
+
 ## Quick start
 
 ```bash
